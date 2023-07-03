@@ -308,6 +308,77 @@ en: {
 }
 ```
 
+## Special case
+
+### Individual does not need to be international
+When certain terms in the code do not need to be internationalized, then you can add a block comment in the form of a line before the term, indicating that the term does not need to be internationalized, such as:
+```
+const word = /*no-i18n-auto*/ '你好';
+
+new Error(/*no-i18n-auto*/ '报错了');
+```
+
+### When the conversion function still needs to be written in the code
+When you have to use internationalized conversion functions directly in your code, you can still use them with confidence. Such as
+```
+// i18n.tc is an internationalized transition function
+const word = i18n.tc('1')
+```
+The corresponding entry is
+```json
+// zh.json
+{
+    "1": "你好"
+}
+```
+`i18n-auto-webpack` will automatically determine whether the method you call is an internationalization conversion function according to the 'name' value of the internationalization conversion dependency set by you in 'loader', if yes, the term table will reserve the corresponding term for you, and will not say that because the code does not have this Chinese, The corresponding term is deleted from the term table. Of course, at this time you need to manually set the corresponding term in the term table.
+```js
+module.exports = {
+    module: {
+        rules: [
+            {
+                test: /\.js$/,
+                use: [
+                    {
+                        loader: 'i18n-auto-webpack/loader',
+                        options: {
+                            watch: true,
+                            name: 'i18n.tc', // That's the name to judge
+                            dependency: {
+                                name: 'i18n',
+                                value: 'src/common/i18n.js'
+                            }
+                        }
+                    }
+                ]
+            }
+        ]
+    }
+}
+```
+This scenario is more yes, you need to use the internationalization conversion function to pass richer parameters to complete richer capabilities, or the string with 'html' tag needs to be directly rendered (like 'vue' 'v-html'), if you do not handle it yourself to write the internationalization conversion function form, Then the 'html' tag will also be extracted and translated as part of the entry, which may break your logic.
+
+If you use an internationalized conversion function that is called not only by name but also by other means, and you want to keep the entry for the corresponding key, then you can use the alias configuration to specify other ways to call it. For example, if you use 'vue-i18n ', you can use' this.$t() 'directly in the component to call the conversion, you can set' alias: ['$t', '_vm.$t'] 'to preserve the key that calls it:
+```
+{
+    loader: 'i18n-auto-webpack/loader',
+    options: {
+        watch: true,
+        name: 'i18n.tc',
+        alias: ['$t', '_vm.$t'],
+        dependency: {
+            name: 'i18n',
+            value: 'src/common/i18n.js'
+        }
+    }
+}
+```
+At this point, the code uses' i18n.tc 'and' $t 'methods in the key corresponding terms are retained.
+
+In addition,
+
+The use of 'i18n-auto-webpack' is a tool to improve work efficiency, and can be relatively successful in finding Chinese entries in the code to replace, but a variety of code written by various developers, there will be various possibilities, I can only say that most of the general scenes are included, if you encounter special writing or scenes, Unable to successfully extract Chinese using this tool, please let me know and I will supplement, or you may need to adjust the writing of the internationalized conversion function directly in the code. It is inevitable that there is a scenario in the project code that directly uses the internationalization conversion function + Chinese (' i18n-auto-webpack 'helps to include internationalization)。
+
 ## Detail feature
 
 ### i18nauto.config.js
@@ -357,7 +428,7 @@ As for the sub-attributes under 'translate', starting from 'secretId', they are 
 | `transform` | Whether the code needs to be converted. Set this to false if you only want to include entries in your project without converting the code | Boolean | No | true |
 
 ### plugin
-| 配置项    | 描述                                                         | 类型            | 必填 | 默认值            |
+| Configuration item    | Description                                  | Type            | Required | Default       |
 | --------- | ------------------------------------------------------------ | --------------- | ---- | ----------------- |
 | `output`    | The priority of the generated configuration table file is higher than that of the global configuration file i18nauto-config.js,Has the following properties: | Object          | No   |                   |
 |           | `path`：Path of the configuration table file (excluding the file name)                     | String          | No   |  |
@@ -371,7 +442,7 @@ As for the sub-attributes under 'translate', starting from 'secretId', they are 
 
 However, starting a project for the first time, such as in a development environment or a packaged production environment, will necessarily require an update to the entry configuration table depending on the situation.
 
-# 最后
+# Last
 If you are interested and have any questions when using it, please feel free to ask questions and I will try my best to answer them for you.
 
 If you like it, please give me a star, thanks [github](https://github.com/pekonchan/i18n-auto-webpack)
